@@ -478,13 +478,20 @@ export class StudentsService {
         const where: any[] = [];
         const baseWhere: any = { isActive: true, tenantId };
 
-        if (query.classId && query.classId !== 'undefined' && query.classId !== '') {
-            baseWhere.classId = query.classId;
-        }
+        const requestedClassId =
+            query.classId && query.classId !== 'undefined' && query.classId !== '' ? query.classId : null;
+        // classIds is the teacher's allowed scope (set by the controller), not a user filter.
+        const scopedClassIds: string[] | null =
+            Array.isArray(query.classIds) && query.classIds.length > 0 ? query.classIds : null;
 
-        // Add support for multiple classIds (for teacher scoping)
-        if (query.classIds && Array.isArray(query.classIds) && query.classIds.length > 0) {
-            baseWhere.classId = In(query.classIds);
+        if (requestedClassId && scopedClassIds) {
+            // Narrow to the selected class, but only if it is within the teacher's scope.
+            if (!scopedClassIds.includes(requestedClassId)) return [];
+            baseWhere.classId = requestedClassId;
+        } else if (requestedClassId) {
+            baseWhere.classId = requestedClassId;
+        } else if (scopedClassIds) {
+            baseWhere.classId = In(scopedClassIds);
         }
         if (query.sectionId && query.sectionId !== 'undefined' && query.sectionId !== '') {
             baseWhere.sectionId = query.sectionId;
