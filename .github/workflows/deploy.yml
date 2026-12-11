@@ -52,7 +52,14 @@ jobs:
 
           # 1. Update Backend
           cd /var/www/sms/backend
+          # User uploads are not tracked by git. Back them up before pulling so a
+          # pull can never delete them, then restore anything that went missing.
+          UPLOADS_BACKUP=/var/www/sms-uploads-backup
+          mkdir -p "$UPLOADS_BACKUP" uploads
+          cp -a uploads/. "$UPLOADS_BACKUP"/
           git pull origin main
+          mkdir -p uploads
+          cp -an "$UPLOADS_BACKUP"/. uploads/
           npm install
           npm run build
           pm2 restart sms-backend || pm2 start dist/main.js --name sms-backend
