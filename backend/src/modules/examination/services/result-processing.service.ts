@@ -1,3 +1,4 @@
+import { findGradeBand } from '../utils/grade.util';
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
@@ -124,7 +125,7 @@ export class ResultProcessingService {
             let grade = 'F';
             let remark = 'VERY POOR';
             if (gradeScale && gradeScale.grades) {
-                const match = gradeScale.grades.find(g => total >= g.minScore && total <= g.maxScore);
+                const match = findGradeBand(gradeScale.grades, total);
                 if (match) {
                     grade = match.name;
                     remark = match.remark || '';
@@ -502,7 +503,7 @@ export class ResultProcessingService {
             let grade = '-';
             let remark = '-';
             if (gradeScale && (gradeScale as any).grades) {
-                const match = (gradeScale as any).grades.find((g: any) => score >= g.minScore && score <= g.maxScore);
+                const match = findGradeBand((gradeScale as any).grades, score);
                 if (match) {
                     grade = match.name;
                     remark = match.remark || '';

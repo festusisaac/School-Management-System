@@ -1,3 +1,4 @@
+import { findGradeBand } from '../utils/grade.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -141,7 +142,7 @@ export class TranscriptService {
                 term.subjects.forEach((subject: any) => {
                     // Calculate Grade
                     if (gradeScale && gradeScale.grades) {
-                        const match = gradeScale.grades.find(g => subject.totalScore >= g.minScore && subject.totalScore <= g.maxScore);
+                        const match = findGradeBand(gradeScale.grades, subject.totalScore);
                         if (match) {
                             subject.grade = match.name;
                             subject.remark = match.remark;
