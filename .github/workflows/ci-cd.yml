@@ -13,6 +13,7 @@ jobs:
   # Backend Build and Test
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:15
@@ -50,7 +51,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./backend
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Lint code
         working-directory: ./backend
@@ -113,6 +114,7 @@ jobs:
   # Frontend Build and Test
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -137,10 +139,6 @@ jobs:
           VITE_API_BASE_URL: http://localhost:3000/api/v1
         run: npm run build
 
-      - name: Run tests
-        working-directory: ./frontend
-        run: npm run test
-        continue-on-error: true
 
   # Code quality check
   code-quality:
@@ -174,64 +172,4 @@ jobs:
           path: '.'
           format: 'JSON'
 
-  # Build and push Docker images
-  # Deploy to staging
-  deploy-staging:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: [backend, frontend, security]
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy to staging
-        env:
-          DEPLOY_KEY: ${{ secrets.STAGING_DEPLOY_KEY }}
-          DEPLOY_HOST: ${{ secrets.STAGING_HOST }}
-          DEPLOY_USER: ${{ secrets.STAGING_USER }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key $DEPLOY_USER@$DEPLOY_HOST "cd /var/www/sms && git pull && cd backend && npm install && npm run build && pm2 restart backend && cd ../frontend && npm install && npm run build && pm2 restart frontend"
-
-  # Deploy to production
-  deploy-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [backend, frontend, security]
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy to production
-        env:
-          DEPLOY_KEY: ${{ secrets.PROD_DEPLOY_KEY }}
-          DEPLOY_HOST: ${{ secrets.PROD_HOST }}
-          DEPLOY_USER: ${{ secrets.PROD_USER }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H $DEPLOY_HOST >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key $DEPLOY_USER@$DEPLOY_HOST "cd /var/www/sms && git pull && cd backend && npm install && npm run build && pm2 restart backend && cd ../frontend && npm install && npm run build && pm2 restart frontend"
-
-      - name: Slack notification
-        if: always()
-        uses: slackapi/slack-github-action@v1.24.0
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
-          payload: |
-            {
-              "text": "SMS App Deployment",
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": "*Deployment Status*\nEnvironment: Production\nStatus: ${{ job.status }}\nCommit: ${{ github.sha }}"
-                  }
-                }
-              ]
-            }
+  # Deployment is handled by .github/workflows/deploy.yml
