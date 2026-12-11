@@ -40,6 +40,16 @@ jobs:
         username: ${{ secrets.SERVER_USER }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
+          set -e
+          # Non-interactive SSH sessions don't read ~/.bashrc, so Node/npm/pm2
+          # installed via nvm (or into a user prefix) are not on PATH. Load them.
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+          export PATH="$PATH:/usr/local/bin:$HOME/.npm-global/bin:$HOME/.local/bin"
+          command -v npm >/dev/null || { echo "ERROR: npm not found on server PATH. Run 'which npm' on the server and add its folder to PATH above."; exit 1; }
+          command -v pm2 >/dev/null || { echo "ERROR: pm2 not found on server PATH. Run 'which pm2' on the server and add its folder to PATH above."; exit 1; }
+          echo "Using node $(node -v), npm $(npm -v), pm2 $(pm2 -v)"
+
           # 1. Update Backend
           cd /var/www/sms/backend
           git pull origin main

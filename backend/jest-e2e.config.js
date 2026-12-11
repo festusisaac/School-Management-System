@@ -2,7 +2,8 @@ module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: '.',
   testEnvironment: 'node',
-  testTimeout: 30000,
+  // App bootstrap (cold ts-jest compile + full schema sync) can take ~45s on CI runners.
+  testTimeout: 120000,
   setupFiles: ['<rootDir>/test/setup-env.js'],
   testRegex: '.e2e-spec.ts$',
   transform: {
