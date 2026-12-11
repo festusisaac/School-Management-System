@@ -26,7 +26,7 @@ jobs:
             build-args: ''
           - component: frontend
             build-args: |
-              VITE_API_URL=https://sms.festus.com.ng/api/v1
+              VITE_API_URL=https://api.phjcschool.com.ng/api/v1
     env:
       # Docker Hub is optional: images are always pushed to GitHub Container Registry,
       # and also to Docker Hub only when the DOCKER_USERNAME / DOCKER_PASSWORD secrets exist.

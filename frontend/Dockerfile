@@ -13,8 +13,8 @@ RUN npm install --legacy-peer-deps
 COPY . .
 
 # API URL is baked in at build time (Vite)
-ARG VITE_API_URL=https://sms.festus.com.ng/api/v1
-ARG VITE_UPLOAD_URL=https://sms.festus.com.ng
+ARG VITE_API_URL=https://api.phjcschool.com.ng/api/v1
+ARG VITE_UPLOAD_URL=https://api.phjcschool.com.ng
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_UPLOAD_URL=$VITE_UPLOAD_URL
 
