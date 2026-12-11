@@ -21,9 +21,17 @@ export class BackupService {
 
   /* istanbul ignore next */
   private ensureBackupDir(): void {
-    if (!fs.existsSync(this.backupDir)) {
-      fs.mkdirSync(this.backupDir, { recursive: true });
-      this.logger.log(`Created backup directory: ${this.backupDir}`);
+    // Never crash app startup over the backup folder (e.g. CI runners can't write to '/').
+    // Backups will fail with a clear error later if the folder is still unusable.
+    try {
+      if (!fs.existsSync(this.backupDir)) {
+        fs.mkdirSync(this.backupDir, { recursive: true });
+        this.logger.log(`Created backup directory: ${this.backupDir}`);
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Could not create backup directory ${this.backupDir}: ${(error as Error).message}. Set BACKUP_DIR to a writable path.`,
+      );
     }
   }
 
