@@ -13,8 +13,9 @@ import {
   ExternalLink,
   ChevronRight,
   User,
-  Users
+  X
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { format } from 'date-fns';
@@ -24,7 +25,11 @@ const CommunicationLogs = () => {
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedLog, setSelectedLog] = useState<any | null>(null);
   const toast = useToast();
+  const navigate = useNavigate();
+
+  const formatDateTime = (value?: string) => (value ? format(new Date(value), 'MMM d, yyyy h:mm a') : '-');
 
   useEffect(() => {
     fetchLogs();
@@ -185,7 +190,10 @@ const CommunicationLogs = () => {
                        </div>
                     </td>
                     <td className="px-6 py-4 text-right">
-                       <button className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-400 hover:text-primary-600 transition-colors">
+                       <button
+                         onClick={() => setSelectedLog(log)}
+                         title="View details"
+                         className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg text-gray-400 hover:text-primary-600 transition-colors">
                          <ChevronRight size={18} />
                        </button>
                     </td>
@@ -203,6 +211,99 @@ const CommunicationLogs = () => {
           </table>
         </div>
       </div>
+      {/* Details Modal */}
+      {selectedLog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setSelectedLog(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 px-6 py-4">
+              <div className="flex items-center gap-2">
+                {selectedLog.type === 'EMAIL' ? <Mail size={18} className="text-blue-600" /> : <MessageSquare size={18} className="text-green-600" />}
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Message Details</h2>
+              </div>
+              <button
+                onClick={() => setSelectedLog(null)}
+                className="p-2 rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-5 px-6 py-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Recipient</p>
+                  <p className="mt-1 font-semibold text-gray-900 dark:text-white">{selectedLog.recipientName || '-'}</p>
+                  <p className="text-gray-500 dark:text-gray-400 break-all">{selectedLog.recipient}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Status</p>
+                  <span className={cn(
+                    "mt-1 inline-block px-2.5 py-1 rounded-full text-[10px] font-black border uppercase tracking-widest",
+                    getStatusColor(selectedLog.status)
+                  )}>
+                    {selectedLog.status}
+                  </span>
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Created</p>
+                  <p className="mt-1 text-gray-700 dark:text-gray-300">{formatDateTime(selectedLog.createdAt)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Scheduled</p>
+                  <p className="mt-1 text-gray-700 dark:text-gray-300">{selectedLog.scheduledAt ? formatDateTime(selectedLog.scheduledAt) : 'Instant'}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Delivered</p>
+                  <p className="mt-1 text-gray-700 dark:text-gray-300">{formatDateTime(selectedLog.deliveredAt)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Opened</p>
+                  <p className="mt-1 text-gray-700 dark:text-gray-300">{formatDateTime(selectedLog.openedAt)}</p>
+                </div>
+              </div>
+
+              {selectedLog.subject && (
+                <div>
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Subject</p>
+                  <p className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{selectedLog.subject}</p>
+                </div>
+              )}
+
+              <div>
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Message</p>
+                <div className="mt-1 whitespace-pre-wrap break-words rounded-xl bg-gray-50 dark:bg-gray-900/50 p-4 text-sm text-gray-700 dark:text-gray-300">
+                  {selectedLog.body}
+                </div>
+              </div>
+
+              {selectedLog.errorMessage && (
+                <div className="flex gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span className="break-words">{selectedLog.errorMessage}</span>
+                </div>
+              )}
+            </div>
+
+            {selectedLog.studentId && (
+              <div className="flex justify-end border-t border-gray-100 dark:border-gray-700 px-6 py-4">
+                <button
+                  onClick={() => navigate(`/students/profile/${selectedLog.studentId}`)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700"
+                >
+                  <ExternalLink size={16} />
+                  Open Student Profile
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

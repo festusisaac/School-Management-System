@@ -160,6 +160,7 @@ export class AuditService {
 
     const actions = await this.activityLogRepository.createQueryBuilder('log')
       .select('DISTINCT log.action', 'action')
+      .where('log.tenantId = :tenantId', { tenantId })
       .orderBy('action', 'ASC')
       .getRawMany();
 

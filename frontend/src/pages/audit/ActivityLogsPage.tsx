@@ -4,6 +4,9 @@ import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { formatDateLocal, formatTimeLocal } from '../../utils/date';
 import { getFriendlyAction, getFriendlyDetails } from '../../utils/auditFormatter';
+import { TablePagination } from '../../components/ui/TablePagination';
+
+const PAGE_SIZE = 50;
 
 const PORTALS = [
   { id: 'ADMIN', name: 'Admin Portal', icon: Shield, color: 'text-blue-600 bg-blue-50 dark:bg-blue-900/20' },
@@ -20,19 +23,23 @@ export default function ActivityLogsPage() {
   const [search, setSearch] = useState('');
   const [action, setAction] = useState('');
   const [portalFilter, setPortalFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const { showError } = useToast();
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (pageToLoad = page) => {
     try {
       setLoading(true);
       const response = await api.getAuditActivityLogs({ 
         search: search || undefined, 
         action: action || undefined, 
         portal: portalFilter || undefined,
-        limit: 50 
+        page: pageToLoad,
+        limit: PAGE_SIZE,
       });
       setLogs(response.items || []);
       setActions(response.actions || []);
+      setTotal(response.total || 0);
     } catch (error) {
       showError('Failed to load activity logs');
     } finally {
@@ -41,8 +48,14 @@ export default function ActivityLogsPage() {
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, []);
+    fetchLogs(page);
+  }, [page]);
+
+  // New filters should start from the first page.
+  const applyFilters = () => {
+    if (page === 1) fetchLogs(1);
+    else setPage(1);
+  };
 
   const getPortalBadge = (portalId: string) => {
     const portal = PORTALS.find(p => p.id === portalId) || PORTALS[4];
@@ -84,7 +97,7 @@ export default function ActivityLogsPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Complete audit trail of all system actions and key operations.</p>
         </div>
         <button
-          onClick={fetchLogs}
+          onClick={() => fetchLogs()}
           className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
         >
           <RefreshCcw size={16} />
@@ -98,6 +111,7 @@ export default function ActivityLogsPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(); }}
             placeholder="Search email, action, details..."
             className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:ring-2 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900"
           />
@@ -125,7 +139,7 @@ export default function ActivityLogsPage() {
           ))}
         </select>
         <button
-          onClick={fetchLogs}
+          onClick={applyFilters}
           className="rounded-xl bg-primary-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
         >
           Apply
@@ -184,6 +198,9 @@ export default function ActivityLogsPage() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="border-t border-gray-100 px-4 dark:border-gray-700">
+          <TablePagination currentPage={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
         </div>
       </div>
     </div>

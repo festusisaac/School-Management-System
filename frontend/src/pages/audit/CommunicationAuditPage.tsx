@@ -3,6 +3,9 @@ import { CheckCircle2, Mail, MessageSquare, RefreshCcw, Search, XCircle } from '
 import api from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { formatDateLocal, formatTimeLocal } from '../../utils/date';
+import { TablePagination } from '../../components/ui/TablePagination';
+
+const PAGE_SIZE = 50;
 
 export default function CommunicationAuditPage() {
   const [loading, setLoading] = useState(true);
@@ -11,19 +14,23 @@ export default function CommunicationAuditPage() {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [matchedTotal, setMatchedTotal] = useState(0);
   const { showError } = useToast();
 
-  const fetchLogs = async () => {
+  const fetchLogs = async (pageToLoad = page) => {
     try {
       setLoading(true);
       const response = await api.getAuditCommunicationLogs({
         search: search || undefined,
         type: type || undefined,
         status: status || undefined,
-        limit: 50,
+        page: pageToLoad,
+        limit: PAGE_SIZE,
       });
       setLogs(response.items || []);
       setStats(response.stats || []);
+      setMatchedTotal(response.total || 0);
     } catch (error) {
       showError('Failed to load communication audit logs');
     } finally {
@@ -32,8 +39,14 @@ export default function CommunicationAuditPage() {
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, []);
+    fetchLogs(page);
+  }, [page]);
+
+  // New filters should start from the first page.
+  const applyFilters = () => {
+    if (page === 1) fetchLogs(1);
+    else setPage(1);
+  };
 
   const total = stats.reduce((sum, item) => sum + (item.count || 0), 0);
   const delivered = stats.filter((item) => ['DELIVERED', 'OPENED'].includes(item.status)).reduce((sum, item) => sum + item.count, 0);
@@ -47,7 +60,7 @@ export default function CommunicationAuditPage() {
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Review outbound messages, delivery outcomes, and recipient-level communication history.</p>
         </div>
         <button
-          onClick={fetchLogs}
+          onClick={() => fetchLogs()}
           className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
         >
           <RefreshCcw size={16} />
@@ -76,6 +89,7 @@ export default function CommunicationAuditPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyFilters(); }}
             placeholder="Search recipient, subject, or body..."
             className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:ring-2 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900"
           />
@@ -100,7 +114,7 @@ export default function CommunicationAuditPage() {
           ))}
         </select>
         <button
-          onClick={fetchLogs}
+          onClick={applyFilters}
           className="rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-700"
         >
           Apply Filters
@@ -167,6 +181,9 @@ export default function CommunicationAuditPage() {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="border-t border-gray-100 px-4 dark:border-gray-700">
+          <TablePagination currentPage={page} totalItems={matchedTotal} pageSize={PAGE_SIZE} onPageChange={setPage} />
         </div>
       </div>
     </div>
